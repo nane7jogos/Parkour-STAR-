@@ -168,6 +168,12 @@ body.bigbtn #joyBase{transform:scale(1.25)}
       <div class="row"><span>Começar sempre em tela cheia</span><button class="tog" id="cFull"></button></div>
       <div class="row"><span>Botões grandes</span><button class="tog" id="cBig"></button></div>
       <div class="row"><span>Mostrar meu nome</span><button class="tog" id="cName"></button></div>
+      <div id="bkBox"><div class="lbl">💾 Código de recuperação</div>
+      <p class="sub" style="text-align:left;margin:0 0 4px;font-size:14px">O jogo guarda uma cópia na internet sozinho. Anote este código: se trocar de celular ou o jogo for apagado, digite ele para voltar tudo.</p>
+      <div id="bkCode" style="font-size:24px;font-weight:900;letter-spacing:2px;text-align:center;margin:4px 0">----</div>
+      <p class="sub" id="bkMsg" style="margin:0 0 6px;font-size:13px"></p>
+      <input id="bkIn" maxlength="9" placeholder="Código para recuperar" style="width:100%;font-size:18px;padding:10px;border-radius:12px;border:2px solid #ccc;box-sizing:border-box;text-transform:uppercase">
+      <button class="big go" id="bkGet" style="margin-top:6px">☁️ Recuperar com o código</button></div>
       <div class="lbl">Levar meu progresso para outro lugar</div>
       <p class="sub" style="text-align:left;margin:0 0 4px;font-size:14px">Estrelas, compras, fases e recordes viram um código. Cole o código no outro lugar (app, Chrome ou Claude).</p>
       <button class="big" id="cExport">Copiar meu código de progresso</button>
@@ -372,7 +378,14 @@ const POWER_PRICE=50;
 let preview={}; const trialPw=new Set(); let trialUsed=false;
 const pw=id=>!!(save.own['powers:'+id]&&save.pw[id])||trialPw.has(id);
 const AIRJ=()=>pw('triplo')?2:1;
-const store=()=>{try{localStorage.setItem('pulapula3d',JSON.stringify(save));}catch(e){}};
+const store=()=>{try{localStorage.setItem('pulapula3d',JSON.stringify(save));}catch(e){} try{cloudBk(false)}catch(e){}};
+/* ---------- cópia de segurança na nuvem (só nos saves deste jogo) ---------- */
+const BKA='ABCDEFGHJKMNPQRSTUVWXYZ23456789',BKDB='https://quick-duel-b29fe-default-rtdb.firebaseio.com/rooms/salvo-pk-';
+const bkFora=()=>location.protocol==='https:'&&!/claude/.test(location.hostname)&&!(window.claude&&window.claude.use);
+function bkCode(){let c='';try{c=localStorage.getItem('pulapula3dBk')||''}catch(e){}if(!/^[A-Z2-9]{8}$/.test(c)){c='';for(let k=0;k<8;k++)c+=BKA[Math.random()*BKA.length|0];try{localStorage.setItem('pulapula3dBk',c)}catch(e){}}return c}
+let bkLast=0,bkBusy=false;
+function cloudBk(force){if(!bkFora()||bkBusy||(!force&&Date.now()-bkLast<120000)||navigator.onLine===false)return;bkBusy=true;bkLast=Date.now();let d='';try{d=localStorage.getItem('pulapula3d')||''}catch(e){}if(!d){bkBusy=false;return}
+  fetch(BKDB+bkCode().toLowerCase()+'/b.json',{method:'PUT',body:JSON.stringify({t:Date.now(),d})}).then(r=>{if(r.ok)try{localStorage.setItem('pulapula3dBkT',''+Date.now())}catch(e){}}).catch(()=>{}).finally(()=>{bkBusy=false})}
 
 /* ================= 3D BASE ================= */
 const canvas=$('c');
@@ -900,6 +913,14 @@ $('cImport').onclick=()=>{ const v=$('cCode').value.trim();
   try{ if(!v.startsWith('PP1:')) throw 0; const d=JSON.parse(decodeURIComponent(escape(atob(v.slice(4))))); if(!d||!d.av) throw 0;
     localStorage.setItem('pulapula3d',JSON.stringify(d)); toast('Progresso carregado! ✅'); setTimeout(()=>location.reload(),900); }
   catch(e){ toast('Código inválido'); Music.fx('no'); } };
+(()=>{const c=bkCode();$('bkCode').textContent=c.slice(0,4)+'-'+c.slice(4);if(!bkFora()){$('bkBox').style.display='none';return}
+  let t=0;try{t=+localStorage.getItem('pulapula3dBkT')||0}catch(e){}$('bkMsg').textContent=t?'☁️ Última cópia: '+new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'☁️ A cópia é feita sozinha enquanto você joga.';
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudBk(true)});setTimeout(()=>cloudBk(true),4000)})();
+$('bkGet').onclick=async()=>{const c=($('bkIn').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==8){toast('O código tem 8 letras e números');return}
+  $('bkMsg').textContent='Procurando...';try{const r=await fetch(BKDB+c.toLowerCase()+'/b.json');const j=r.ok?await r.json():null;const d=j&&JSON.parse(j.d||'null');
+    if(!d||!d.av){$('bkMsg').textContent='Não achei nada com esse código. Confira as letras.';return}
+    localStorage.setItem('pulapula3d',JSON.stringify(d));localStorage.setItem('pulapula3dBk',c);toast('Progresso recuperado! ✅');setTimeout(()=>location.reload(),900)}catch(e){$('bkMsg').textContent='Sem internet agora. Tente de novo.'}};
 $('cReset').onclick=()=>$('cConfirm').classList.remove('hide');
 $('cNo').onclick=()=>$('cConfirm').classList.add('hide');
 $('cYes').onclick=()=>{ save.p={}; save.done={}; save.got={}; save.rec={}; store(); buildGrid(); $('cConfirm').classList.add('hide'); toast('Estrelas das fases zeradas'); };
