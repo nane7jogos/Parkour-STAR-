@@ -1,7 +1,7 @@
 {
   "name": "Parkour STAR",
   "short_name": "Parkour STAR",
-  "description": "Jogo de parkour 3D com 20 fases, loja de avatar e poderes.",
+  "description": "Jogo de parkour 3D com 70 fases em rodadas, loja de avatar e poderes.",
   "lang": "pt-BR",
   "id": "./",
   "start_url": "./",
