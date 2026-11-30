@@ -260,6 +260,7 @@ const Music={ctx:null,on:true,bar:0,step:0,next:0,cache:{},want:'calma',curName:
     for(const s of Object.values(SONGS)) for(const ch of s.chords) for(const m of ch.g) this.ks(m);
     this.vol(); const w=this.want; this.curName=null; this.play(w);
     setInterval(()=>this.sched(),50);
+    setTimeout(()=>this.renderAll(),300);
   },
   vol(){ if(!this.ctx) return; const t=this.ctx.currentTime;
     this.master.gain.setTargetAtTime(this.on?cfg.mvol*.7:0,t,.15); this.sfx.gain.setTargetAtTime(cfg.svol*.6,t,.05); },
@@ -267,9 +268,8 @@ const Music={ctx:null,on:true,bar:0,step:0,next:0,cache:{},want:'calma',curName:
   newBus(){ const c=this.ctx, b={d:c.createGain(),r:c.createGain(),e:c.createGain()}; b.d.connect(this.master); b.r.connect(this.rev); b.e.connect(this.dly); return b; },
   play(name){
     this.want=name; if(!this.ctx||this.curName===name) return; this.curName=name;
-    const c=this.ctx,t=c.currentTime,old=this.B;
-    if(old){ for(const g of [old.d,old.r,old.e]){ g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value,t); g.gain.linearRampToValueAtTime(0,t+.8); }
-      setTimeout(()=>{ for(const g of [old.d,old.r,old.e]) g.disconnect(); },1800); }
+    if(this.bufs&&this.bufs[name]){ this.startBuf(name); return; }
+    const c=this.ctx,t=c.currentTime; this.fadeOld(t);
     const nb=this.B=this.newBus(); for(const g of [nb.d,nb.r,nb.e]){ g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(1,t+1); }
     this.song=SONGS[name]; this.bar=0; this.step=0; this.next=t+.12; this.mel=3;
     this.dly.delayTime.setValueAtTime(60/this.song.bpm*.75,t);
@@ -298,7 +298,10 @@ const Music={ctx:null,on:true,bar:0,step:0,next:0,cache:{},want:'calma',curName:
     if(this.next<c.currentTime) this.next=c.currentTime+.05; // nunca tocar notas atrasadas todas juntas
     const S=this.song, spb=60/S.bpm/4;
     while(this.next<c.currentTime+.5){
-      const t=this.next,s=this.step,b=this.bar,ch=S.chords[b%8];
+      this.note(this.next,this.step,this.bar);
+      this.next+=spb; this.step=(this.step+1)%16; if(this.step===0) this.bar++;
+    }},
+  note(t,s,b){const S=this.song,spb=60/S.bpm/4,ch=S.chords[b%8];
       if(!S.drive){
         const drums=b>=4&&(b%16)<14;
         if(s===0){this.pad(ch.p,t,spb*16,.028);this.bass(ch.r,t,spb*9);} if(s===10)this.bass(ch.r+12,t,spb*5);
@@ -315,8 +318,38 @@ const Music={ctx:null,on:true,bar:0,step:0,next:0,cache:{},want:'calma',curName:
         if([0,4,8,10,14].includes(s)&&b>=2&&Math.random()<.45){this.mel=Math.max(0,Math.min(7,this.mel+[-2,-1,1,2][Math.floor(Math.random()*4)]));this.piano(S.penta[this.mel]+12,t,.075,1.2,.3);}
         if(drums){ if(s%4===0)this.kick(t,.3); if(s===4||s===12)this.noise(t,.12,.1,1500,'bandpass'); if(s%2===1)this.noise(t,.03,s%4===3?.05:.025,8000,'highpass'); }
       }
-      this.next+=spb; this.step=(s+1)%16; if(this.step===0) this.bar++;
-    }},
+  },
+  /* grava a música uma vez (fora do jogo) e depois toca como áudio pronto: não falha quando o jogo pesa */
+  fadeOld(t){const old=this.B,src=this.src;this.B=null;this.src=null;
+    if(old){for(const g of [old.d,old.r,old.e]){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.8);}setTimeout(()=>{for(const g of [old.d,old.r,old.e])g.disconnect();},1800);}
+    if(src){src.g.gain.cancelScheduledValues(t);src.g.gain.setValueAtTime(src.g.gain.value,t);src.g.gain.linearRampToValueAtTime(0,t+.8);setTimeout(()=>{try{src.s.stop()}catch(e){}src.g.disconnect();},1800);}},
+  startBuf(name){const c=this.ctx,t=c.currentTime;this.fadeOld(t);this.song=null;
+    const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+1);g.connect(this.master);
+    const sc=c.createBufferSource();sc.buffer=this.bufs[name];sc.loop=true;sc.connect(g);sc.start(t);this.src={s:sc,g,name};},
+  render(name){const S=SONGS[name],OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OC||!S)return Promise.resolve(null);
+    const sr=32000,spb=60/S.bpm/4,b0=S.drive?2:4,bars=16,Ln=Math.round(bars*16*spb*sr),tail=Math.round(3*sr);
+    let oc;try{oc=new OC(2,Ln+tail,sr);}catch(e){return Promise.resolve(null);}
+    const keep={ctx:this.ctx,master:this.master,rev:this.rev,dly:this.dly,B:this.B,nb:this.nb,song:this.song,bar:this.bar,step:this.step,next:this.next,mel:this.mel};
+    try{this.ctx=oc;this.master=oc.createGain();this.master.connect(oc.destination);
+      const len=Math.floor(sr*1.8),ir=oc.createBuffer(2,len,sr);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}
+      this.rev=oc.createConvolver();this.rev.buffer=ir;const rg=oc.createGain();rg.gain.value=.32;this.rev.connect(rg);rg.connect(this.master);
+      this.dly=oc.createDelay(1);const fb=oc.createGain();fb.gain.value=.28;const dl=oc.createBiquadFilter();dl.type='lowpass';dl.frequency.value=2200;this.dly.connect(dl);dl.connect(fb);fb.connect(this.dly);dl.connect(this.master);
+      this.dly.delayTime.value=60/S.bpm*.75;this.nb=null;this.B=this.newBus();this.song=S;this.mel=3;
+      let t=0;for(let b=b0;b<b0+bars;b++)for(let st=0;st<16;st++){this.note(t,st,b);t+=spb;}
+    }finally{Object.assign(this,keep);}
+    return new Promise(res=>{let done=false;const fin=buf=>{if(done)return;done=true;if(!buf)return res(null);
+        const out=this.ctx.createBuffer(2,Ln,sr);for(let ch=0;ch<2;ch++){const src=buf.getChannelData(ch),d=out.getChannelData(ch);d.set(src.subarray(0,Ln));for(let i=0;i<tail&&Ln+i<src.length;i++)d[i]+=src[Ln+i];}
+        res(out);};
+      oc.oncomplete=e=>fin(e.renderedBuffer);try{const pr=oc.startRendering();if(pr&&pr.then)pr.then(fin,()=>res(null));}catch(e){res(null);}});},
+  /* a gravação fica guardada no celular (banco "parkourstar-musica"): só grava uma vez */
+  MUSV:1,
+  idb(){return new Promise(res=>{try{const q=indexedDB.open('parkourstar-musica',1);q.onupgradeneeded=()=>q.result.createObjectStore('m');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);}catch(e){res(null);}});},
+  async loadSaved(n){const db=await this.idb();if(!db)return null;return new Promise(res=>{try{const r=db.transaction('m').objectStore('m').get(n);r.onsuccess=()=>{const v=r.result;
+      if(!v||v.v!==this.MUSV)return res(null);const b=this.ctx.createBuffer(2,v.len,v.sr);[v.a,v.b].forEach((arr,ch)=>{const d=b.getChannelData(ch),x=new Int16Array(arr);for(let i=0;i<v.len;i++)d[i]=x[i]/32767;});res(b);};r.onerror=()=>res(null);}catch(e){res(null);}});},
+  async keep(n,b){const db=await this.idb();if(!db)return;try{const ch=[0,1].map(c=>{const d=b.getChannelData(c),x=new Int16Array(d.length);for(let i=0;i<d.length;i++)x[i]=Math.max(-1,Math.min(1,d[i]))*32767;return x.buffer;});
+      db.transaction('m','readwrite').objectStore('m').put({v:this.MUSV,sr:b.sampleRate,len:b.length,a:ch[0],b:ch[1]},n);}catch(e){}},
+  async renderAll(){this.bufs={};const order=[this.want,...Object.keys(SONGS).filter(k=>k!==this.want)];
+    for(const n of order){let buf=await this.loadSaved(n);if(!buf){buf=await this.render(n);if(buf)this.keep(n,buf);}if(!buf)continue;this.bufs[n]=buf;if(this.curName===n&&(!this.src||this.src.name!==n))this.startBuf(n);}},
   fx(k){const c=this.ctx;if(!c)return;const t=c.currentTime;
     const tone=(f1,f2,d,ty='sine',v=.25,at=0)=>{const o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.setValueAtTime(f1,t+at);o.frequency.exponentialRampToValueAtTime(f2,t+at+d);g.gain.setValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+d);o.connect(g);g.connect(this.sfx);o.start(t+at);o.stop(t+at+d+.02);};
     if(k==='jump')tone(380,720,.14,'square',.05); if(k==='jump2')tone(560,1100,.16,'square',.05);
