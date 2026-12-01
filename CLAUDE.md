@@ -21,11 +21,11 @@ mesmo armazenamento no celular. Para um jogo nunca atrapalhar o outro:
 
    | Jogo | Saves | Cache |
    |---|---|---|
-   | Quick Duel (raiz) | `qgd-` (perfis Jogo/Teste: `qgd-prof-`) | `qgd-` |
+   | Quick Duel (raiz) | `qgd-` (perfis Jogo/Teste: `qgd-prof-`; a chave antiga `qgp-` só é convertida) | `qgd-` |
    | SeteCraft | `setecraft`, `ilhaCfg`, `ilhaLenhador3d` | `setecraft-` |
    | Parkour STAR | `pulapula3d` | `parkourstar-` (cópia antiga em /parkour: `pulapula-`) |
    | Vida na Cidade RP (repositório próprio) | `vidaCidadeRP`, `vidaCidadeRPon`, `vidaCidadeRPId`, `vidaCidadeRPSala`, `vidaCidadeRPBk`, `vidaCidadeRPBkT`, `vcrpCfg` | `vidacidaderp-` |
-   | Racha Nitro (pasta /rachanitro/) | `rachanitro-` (hoje só `rachanitro-save`; o save antigo `rachaNitro` é só lido) | `rachanitro-` |
+   | Racha Nitro (pasta /rachanitro/) | `rachanitro-` (`rachanitro-save`, `rachanitro-bk`, `rachanitro-bkT`; o save antigo `rachaNitro` é só lido) | `rachanitro-` |
 
    Um jogo novo ganha um prefixo novo, que entra nesta tabela.
 6. **Ao desinstalar um app do celular, nunca marcar "apagar dados".** Isso apagaria o
