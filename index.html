@@ -187,7 +187,7 @@ body.bigbtn #joyBase{transform:scale(1.25)}
       <div class="row"><span>Começar sempre em tela cheia</span><button class="tog" id="cFull"></button></div>
       <div class="row"><span>Botões grandes</span><button class="tog" id="cBig"></button></div>
       <div class="row"><span>Mostrar meu nome</span><button class="tog" id="cName"></button></div>
-      <div id="instBox"><div class="lbl">📲 Instalar como app</div>
+      <div id="instBox"><div class="lbl">📲 Modo de abertura</div>
       <p class="sub" id="cMode" style="text-align:left;margin:0 0 6px;font-size:14px">Verificando…</p>
       <button class="big go" id="cInst" hidden>Instalar como app</button></div>
       <div id="bkBox"><div class="lbl">💾 Código de recuperação</div>
@@ -1191,12 +1191,13 @@ document.fonts?.ready.then(()=>AV&&setTag());
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Instalar como app: mostra se está aberto como app e, quando o Chrome deixa, um botão de instalar */
 let instEv=null;
-const isAppMode=()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const isAppMode=()=>!document.fullscreenElement&&(matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true);
 window.__instUI=function(){const t=document.getElementById('cMode'),b=document.getElementById('cInst');if(!t)return;
   const m=['fullscreen','standalone','minimal-ui','browser'].find(x=>matchMedia('(display-mode: '+x+')').matches)||'browser';
-  t.textContent=isAppMode()?'Aberto como app instalado ('+(m==='fullscreen'?'tela cheia':m)+').':'Aberto no navegador. Para virar app: use o botão abaixo ou o menu ⋮ do Chrome > Instalar app. Não use "Criar atalho".';
+  t.textContent=isAppMode()?'Aberto como app ('+(m==='fullscreen'?'tela cheia':m)+'). Para conferir: nos recentes deve aparecer o ícone do jogo, não o do Chrome.':(document.fullscreenElement?'Tela cheia ligada pelo botão do jogo: isso não é o app instalado. Para virar app: use o botão Instalar como app ou o menu ⋮ do Chrome > Instalar app. Não use "Criar atalho".':'Aberto no navegador. Para virar app: use o botão abaixo ou o menu ⋮ do Chrome > Instalar app. Não use "Criar atalho".');
   if(b){b.hidden=!(instEv&&!isAppMode());b.onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;window.__instUI()}}};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;window.__instUI()});
+document.addEventListener('fullscreenchange',()=>window.__instUI());
 addEventListener('appinstalled',()=>{instEv=null;window.__instUI();const t=document.getElementById('cMode');if(t)t.textContent='Instalado! Feche esta aba e abra pelo ícone novo (lista de apps).'});
 window.__instUI();
 }

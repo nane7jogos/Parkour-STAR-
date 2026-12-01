@@ -42,4 +42,4 @@ mesmo armazenamento no celular. Para um jogo nunca atrapalhar o outro:
 
 - Site: https://nane7jogos.github.io/Parkour-STAR-/
 - O manifesto (`manifest.json`) ainda usa `"id": "./"` (igual ao que o Vida na Cidade RP usava antes). Funciona e não mistura saves nem caches, mas o ideal é trocar para `"/Parkour-STAR-/"`. Só trocar com a combinação da Marilane: quem já tem o app instalado continua com o id antigo e só pega o novo ao desinstalar (sem marcar "apagar dados") e instalar de novo.
-- Save: `pulapula3d`; cópia na nuvem: `pulapula3dBk` e `pulapula3dBkT`. Cache: `parkourstar-` (hoje `parkourstar-v8`; subir o número ao mudar o `sw.js`).
+- Save: `pulapula3d`; cópia na nuvem: `pulapula3dBk` e `pulapula3dBkT`, caminho `rooms/salvo-pk-<código>/b.json`. Cache: `parkourstar-` (hoje `parkourstar-v10`; subir o número ao mudar o `sw.js`).
