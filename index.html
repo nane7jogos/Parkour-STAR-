@@ -186,6 +186,9 @@ body.bigbtn #joyBase{transform:scale(1.25)}
       <div class="row"><span>Começar sempre em tela cheia</span><button class="tog" id="cFull"></button></div>
       <div class="row"><span>Botões grandes</span><button class="tog" id="cBig"></button></div>
       <div class="row"><span>Mostrar meu nome</span><button class="tog" id="cName"></button></div>
+      <div id="instBox"><div class="lbl">📲 Instalar como app</div>
+      <p class="sub" id="cMode" style="text-align:left;margin:0 0 6px;font-size:14px">Verificando…</p>
+      <button class="big go" id="cInst" hidden>Instalar como app</button></div>
       <div id="bkBox"><div class="lbl">💾 Código de recuperação</div>
       <p class="sub" style="text-align:left;margin:0 0 4px;font-size:14px">O jogo guarda uma cópia na internet sozinho. Anote este código: se trocar de celular ou o jogo for apagado, digite ele para voltar tudo.</p>
       <div id="bkCode" style="font-size:24px;font-weight:900;letter-spacing:2px;text-align:center;margin:4px 0">----</div>
@@ -1185,6 +1188,16 @@ buildMenuWorld(); buildAvatar(); applyTheme(THEMES[0],false); renderCfg(); show(
 requestAnimationFrame(frame);
 document.fonts?.ready.then(()=>AV&&setTag());
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* Instalar como app: mostra se está aberto como app e, quando o Chrome deixa, um botão de instalar */
+let instEv=null;
+const isAppMode=()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+window.__instUI=function(){const t=document.getElementById('cMode'),b=document.getElementById('cInst');if(!t)return;
+  const m=['fullscreen','standalone','minimal-ui','browser'].find(x=>matchMedia('(display-mode: '+x+')').matches)||'browser';
+  t.textContent=isAppMode()?'Aberto como app instalado ('+(m==='fullscreen'?'tela cheia':m)+').':'Aberto no navegador. Para virar app: use o botão abaixo ou o menu ⋮ do Chrome > Instalar app. Não use "Criar atalho".';
+  if(b){b.hidden=!(instEv&&!isAppMode());b.onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;window.__instUI()}}};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;window.__instUI()});
+addEventListener('appinstalled',()=>{instEv=null;window.__instUI();const t=document.getElementById('cMode');if(t)t.textContent='Instalado! Feche esta aba e abra pelo ícone novo (lista de apps).'});
+window.__instUI();
 }
 </script>
 </body>
