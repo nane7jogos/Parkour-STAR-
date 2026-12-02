@@ -211,6 +211,7 @@ body.bigbtn #joyBase{transform:scale(1.25)}
 
 <div id="hud" class="hide">
   <button class="hbtn" id="bMenu" aria-label="Pausa">☰</button>
+  <button class="hbtn" id="bSaveX" aria-label="Salvar e sair">💾</button>
   <span class="pill" id="hLevel"></span>
   <span class="pill pow hide" id="hPow"></span>
   <span class="grow"></span>
@@ -238,7 +239,7 @@ body.bigbtn #joyBase{transform:scale(1.25)}
   <button class="big alt" id="wMenu">Menu</button>
 </div></div>
 <div class="screen hide" id="pause"><div class="card">
-  <h1>Pausa</h1>
+  <h1 id="pTitle">Pausa</h1>
   <button class="big go" id="pGo">Continuar</button>
   <button class="big" id="pRestart">Recomeçar fase</button>
   <button class="big alt" id="pMenu">Sair para o menu</button>
@@ -1057,7 +1058,9 @@ $('cReset').onclick=()=>$('cConfirm').classList.remove('hide');
 $('cNo').onclick=()=>$('cConfirm').classList.add('hide');
 $('cYes').onclick=()=>{ save.p={}; save.done={}; save.got={}; save.rec={}; save.round=1; store(); buildGrid(); $('cConfirm').classList.add('hide'); toast('Estrelas das fases zeradas'); };
 // jogo
-$('bMenu').onclick=()=>{ if(state==='play') show('paused'); };
+$('bMenu').onclick=()=>{ if(state==='play'){ show('paused'); $('pTitle').textContent='Pausa'; $('pMenu').textContent='Sair para o menu'; } };
+/* botão 💾 na tela da fase: guarda tudo e oferece sair (estrelas e compras já ficam salvas na hora) */
+$('bSaveX').onclick=()=>{ if(state!=='play') return; store(); show('paused'); $('pTitle').textContent='💾 Jogo salvo!'; $('pMenu').textContent='🚪 Salvar e sair para o menu'; };
 $('pGo').onclick=()=>{ show('play'); last=performance.now(); };
 $('pRestart').onclick=()=>startLevel(cur.d,cur.f);
 $('pMenu').onclick=()=>show('menu');
