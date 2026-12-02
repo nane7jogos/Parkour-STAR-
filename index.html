@@ -1189,6 +1189,8 @@ function frame(now){
 
 Music.on=cfg.music;
 buildMenuWorld(); buildAvatar(); applyTheme(THEMES[0],false); renderCfg(); show('menu');
+/* música já ao abrir: no app instalado o Chrome deixa tocar sem toque; se não deixar, começa no primeiro toque (como antes) */
+try{ if(cfg.music){ Music.init(); setTimeout(()=>{ try{ if(Music.ctx&&Music.ctx.state!=='running') Music.ctx.resume(); }catch(e){} },300); } }catch(e){}
 requestAnimationFrame(frame);
 document.fonts?.ready.then(()=>AV&&setTag());
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
