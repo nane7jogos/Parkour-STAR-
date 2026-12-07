@@ -26,6 +26,7 @@ mesmo armazenamento no celular. Para um jogo nunca atrapalhar o outro:
    | Parkour STAR | `pulapula3d` | `parkourstar-` (cópia antiga em /parkour: `pulapula-`) |
    | Vida na Cidade RP (repositório próprio) | `vidaCidadeRP`, `vidaCidadeRPon`, `vidaCidadeRPId`, `vidaCidadeRPSala`, `vidaCidadeRPBk`, `vidaCidadeRPBkT`, `vcrpCfg` | `vidacidaderp-` |
    | Racha Nitro (pasta /rachanitro/) | `rachanitro-` (`rachanitro-save`, `rachanitro-bk`, `rachanitro-bkT`; o save antigo `rachaNitro` é só lido) | `rachanitro-` |
+   | Parkour Geométrico (pasta /parkourgeometrico/ do site) | `parkourgeometrico-` (`parkourgeometrico-save`, `parkourgeometrico-bk`, `parkourgeometrico-bkT`; IndexedDB `parkourgeometrico-musica`) | `parkourgeometrico-` |
 
    Um jogo novo ganha um prefixo novo, que entra nesta tabela.
 6. **Ao desinstalar um app do celular, nunca marcar "apagar dados".** Isso apagaria o
